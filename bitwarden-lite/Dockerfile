@@ -52,7 +52,6 @@ ENV globalSettings__baseServiceUri__internalNotifications="http://localhost:5006
 ENV globalSettings__baseServiceUri__internalSso="http://localhost:5007"
 ENV globalSettings__baseServiceUri__internalScim="http://localhost:5002"
 ENV globalSettings__baseServiceUri__internalVault="http://localhost:8080"
-ENV globalSettings__identityServer__certificatePassword="default_cert_password"
 ENV globalSettings__dataProtection__directory="/etc/bitwarden/data-protection"
 ENV globalSettings__attachment__baseDirectory="/etc/bitwarden/attachments"
 ENV globalSettings__send__baseDirectory="/etc/bitwarden/attachments/send"
