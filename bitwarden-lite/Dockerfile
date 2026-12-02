@@ -163,6 +163,7 @@ RUN chmod +x /usr/local/bin/hbs
 
 # Copy entrypoint script and make it executable
 COPY bitwarden-lite/entrypoint.sh /entrypoint.sh
+COPY bitwarden-lite/identity-certificate.sh /identity-certificate.sh
 RUN chmod +x /entrypoint.sh
 
 EXPOSE 8080 8443
