@@ -52,7 +52,6 @@ ENV globalSettings__baseServiceUri__internalNotifications="http://localhost:5006
 ENV globalSettings__baseServiceUri__internalSso="http://localhost:5007"
 ENV globalSettings__baseServiceUri__internalScim="http://localhost:5002"
 ENV globalSettings__baseServiceUri__internalVault="http://localhost:8080"
-ENV globalSettings__identityServer__certificatePassword="default_cert_password"
 ENV globalSettings__dataProtection__directory="/etc/bitwarden/data-protection"
 ENV globalSettings__attachment__baseDirectory="/etc/bitwarden/attachments"
 ENV globalSettings__send__baseDirectory="/etc/bitwarden/attachments/send"
@@ -164,6 +163,7 @@ RUN chmod +x /usr/local/bin/hbs
 
 # Copy entrypoint script and make it executable
 COPY bitwarden-lite/entrypoint.sh /entrypoint.sh
+COPY bitwarden-lite/identity-certificate.sh /identity-certificate.sh
 RUN chmod +x /entrypoint.sh
 
 EXPOSE 8080 8443
