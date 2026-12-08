@@ -1,7 +1,7 @@
 packer {
   required_plugins {
     amazon = {
-      version = ">= 1.2.0"
+      version = "= 1.8.4"
       source  = "github.com/hashicorp/amazon"
     }
   }
