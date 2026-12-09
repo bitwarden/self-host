@@ -2,6 +2,19 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>bitwarden/renovate-config"],
   "enabledManagers": ["custom.regex", "dockerfile", "docker-compose", "github-actions"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Packer plugin versions in the marketplace image templates",
+      "managerFilePatterns": ["/(^|/)[^/]+\\.pkr\\.hcl$/"],
+      "matchStrings": [
+        "version\\s*=\\s*\"= (?<currentValue>[^\"]+)\"\\s*\\n\\s*source\\s*=\\s*\"(?<depName>github\\.com/[^/\"]+/[^/\"]+)\""
+      ],
+      "packageNameTemplate": "{{{replace '^github\\.com/([^/]+)/(.+)$' '$1/packer-plugin-$2' depName}}}",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    }
+  ],
   "packageRules": [
     {
       "groupName": "dockerfile minor",
