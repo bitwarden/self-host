@@ -39,29 +39,9 @@ else
   export globalSettings__baseServiceUri__internalVault="http://localhost:${BW_PORT_HTTP:-8080}"
 fi
 
-# Generate Identity certificate
-if [ ! -f /etc/bitwarden/identity.pfx ]; then
-  openssl req \
-  -x509 \
-  -newkey rsa:4096 \
-  -sha256 \
-  -nodes \
-  -keyout /etc/bitwarden/identity.key \
-  -out /etc/bitwarden/identity.crt \
-  -subj "/CN=Bitwarden IdentityServer" \
-  -days 36500
-  
-  # identity.pfx is soft linked to the necessary locations in the Dockerfile
-  openssl pkcs12 \
-  -export \
-  -out /etc/bitwarden/identity.pfx \
-  -inkey /etc/bitwarden/identity.key \
-  -in /etc/bitwarden/identity.crt \
-  -passout "pass:$globalSettings__identityServer__certificatePassword"
-  
-  rm /etc/bitwarden/identity.crt
-  rm /etc/bitwarden/identity.key
-fi
+# Identity certificate and its password (see identity-certificate.sh)
+# shellcheck source=identity-certificate.sh
+. /identity-certificate.sh
 
 # Generate SSL certificates
 if [ "$BW_ENABLE_SSL" = "true" ] && [ ! -f /etc/bitwarden/"${BW_SSL_KEY:-ssl.key}" ]; then
