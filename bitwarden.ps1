@@ -29,7 +29,7 @@ $runScriptUrl = "https://func.bitwarden.com/api/dl/?app=self-host&platform=windo
 
 # Please do not create pull requests modifying the version numbers.
 $coreVersion = "2026.11.3"
-$webVersion = "2026.11.2"
+$webVersion = "2026.11.3"
 $keyConnectorVersion = "2026.10.0"
 
 # Functions
