@@ -45,6 +45,10 @@ on:
         description: "Use the latest web version from version.json instead of branch"
         type: boolean
         default: false
+      allow_overwrite:
+        description: "Overwrite an existing version tag (only to replace a bad release under the same version)"
+        type: boolean
+        default: false
   # Fork PRs run here without secrets: they build against public GHCR images and push or sign nothing.
   pull_request:
     types: [opened, synchronize]
@@ -342,7 +346,15 @@ jobs:
           IMAGE_TAG: ${{ needs.setup.outputs.image_tag }}
           GHCR_REGISTRY: ghcr.io/bitwarden
           ACR_REGISTRY: bitwardenprod.azurecr.io
+          ALLOW_OVERWRITE: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.allow_overwrite || inputs.allow_overwrite }}
         run: |
+          # allow_overwrite replaces an existing version tag in place: the push moves the tag to the
+          # new image, and the old image stays in the registry untagged, so it can be re-tagged.
+          if [[ "$ALLOW_OVERWRITE" == "true" ]]; then
+            echo "::warning::allow_overwrite is set: ${IMAGE_TAG} will be overwritten if it already exists."
+            exit 0
+          fi
+
           # Only check version tags (numeric), skip dev/branch tags
           if [[ "$IMAGE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Checking if version tag ${IMAGE_TAG} already exists..."
