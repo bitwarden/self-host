@@ -66,7 +66,7 @@ RUN_SCRIPT_URL="https://func.bitwarden.com/api/dl/?app=self-host&platform=linux&
 
 # Please do not create pull requests modifying the version numbers.
 COREVERSION="2026.11.3"
-WEBVERSION="2026.11.2"
+WEBVERSION="2026.11.3"
 KEYCONNECTORVERSION="2026.10.0"
 
 echo "bitwarden.sh version $COREVERSION"
