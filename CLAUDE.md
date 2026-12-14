@@ -522,4 +522,5 @@ Release is fully automated via `release.yml` (manual dispatch):
 
 - **Default**: `@bitwarden/dept-shot` (Self-Host team)
 - **Docker/security files**: Also `@bitwarden/team-appsec`
-- **Release workflows**: `@bitwarden/dept-bre` (Release Engineering)
+- **Marketplace packer images**: `@bitwarden/team-release-tooling` (Release Tooling)
+- **Bitwarden Lite build workflow**: Also `@bitwarden/team-build-tooling` (Build Tooling)

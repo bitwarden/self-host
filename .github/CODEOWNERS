@@ -14,11 +14,11 @@
 **/docker-compose.yml @bitwarden/team-appsec @bitwarden/dept-shot
 
 # Bitwarden lite
-.github/workflows/build-bitwarden-lite.yml @bitwarden/dept-bre @bitwarden/dept-shot
+.github/workflows/build-bitwarden-lite.yml @bitwarden/team-build-tooling @bitwarden/dept-shot
 bitwarden-lite/ @bitwarden/dept-shot
 
 # Marketplace packer images
-AWSMarketplace/ @bitwarden/dept-bre
-AzureMarketplace/ @bitwarden/dept-bre
-CommonMarketplace/ @bitwarden/dept-bre
-DigitalOceanMarketplace/ @bitwarden/dept-bre
+AWSMarketplace/ @bitwarden/team-release-tooling
+AzureMarketplace/ @bitwarden/team-release-tooling
+CommonMarketplace/ @bitwarden/team-release-tooling
+DigitalOceanMarketplace/ @bitwarden/team-release-tooling
