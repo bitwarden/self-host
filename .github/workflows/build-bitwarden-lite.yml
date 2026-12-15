@@ -45,6 +45,10 @@ on:
         description: "Use the latest web version from version.json instead of branch"
         type: boolean
         default: false
+      release_version:
+        description: "Self-host release version to tag the image with (set by Release Self-Host; pushes to ACR and GHCR)"
+        type: string
+        required: false
       allow_overwrite:
         description: "Overwrite an existing version tag (only to replace a bad release under the same version)"
         type: boolean
@@ -66,14 +70,15 @@ on:
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.ref }}-${{
-      format('{0}|{1}|{2}|{3}|{4}|{5}|{6}',
+      format('{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}',
         inputs.override_tag || github.event.client_payload.override_tag,
         inputs.server_branch || github.event.client_payload.server_branch,
         inputs.web_branch || github.event.client_payload.web_branch,
         inputs.server_tag || github.event.client_payload.server_tag,
         inputs.web_tag || github.event.client_payload.web_tag,
         inputs.use_latest_core_version || github.event.client_payload.use_latest_core_version,
-        inputs.use_latest_web_version || github.event.client_payload.use_latest_web_version)
+        inputs.use_latest_web_version || github.event.client_payload.use_latest_web_version,
+        inputs.release_version || github.event.client_payload.release_version)
     }}
   cancel-in-progress: true
 
@@ -105,12 +110,14 @@ jobs:
           SERVER_BRANCH_INPUT: ${{ inputs.server_branch || github.event.client_payload.server_branch }}
           WEB_BRANCH_INPUT: ${{ inputs.web_branch || github.event.client_payload.web_branch }}
           OVERRIDE_TAG_INPUT: ${{ inputs.override_tag || github.event.client_payload.override_tag }}
+          RELEASE_VERSION_INPUT: ${{ inputs.release_version || github.event.client_payload.release_version }}
           USE_LATEST_CORE_VERSION: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.use_latest_core_version || inputs.use_latest_core_version }}
           USE_LATEST_WEB_VERSION: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.use_latest_web_version || inputs.use_latest_web_version }}
         run: |
           SERVER_BRANCH="$SERVER_BRANCH_INPUT"
           WEB_BRANCH="$WEB_BRANCH_INPUT"
           OVERRIDE_TAG="$OVERRIDE_TAG_INPUT"
+          RELEASE_VERSION="$RELEASE_VERSION_INPUT"
 
           # Reject overrides that collide with reserved tags
           case "$OVERRIDE_TAG" in
@@ -119,6 +126,19 @@ jobs:
               exit 1
               ;;
           esac
+
+          # release_version names a released image, so it must be a bare self-host version and
+          # can't be combined with a one-off override_tag.
+          if [[ -n "$RELEASE_VERSION" ]]; then
+            if [[ ! "$RELEASE_VERSION" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+$ ]]; then
+              echo "ERROR: release_version must be a bare self-host version (e.g. 2026.12.0), got '$RELEASE_VERSION'"
+              exit 1
+            fi
+            if [[ -n "$OVERRIDE_TAG" ]]; then
+              echo "ERROR: release_version and override_tag can't both be set"
+              exit 1
+            fi
+          fi
 
           # Branch normalization: both empty -> main; one empty -> mirror the other
           if [[ -z "$SERVER_BRANCH" && -z "$WEB_BRANCH" ]]; then
@@ -161,6 +181,7 @@ jobs:
           echo "server_branch=$SERVER_BRANCH" >> "$GITHUB_OUTPUT"
           echo "web_branch=$WEB_BRANCH" >> "$GITHUB_OUTPUT"
           echo "override_tag=$OVERRIDE_TAG" >> "$GITHUB_OUTPUT"
+          echo "release_version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Sanitize server tag
         id: sanitize-server
@@ -184,6 +205,7 @@ jobs:
           SERVER_BRANCH: ${{ steps.refs.outputs.server_branch }}
           WEB_BRANCH: ${{ steps.refs.outputs.web_branch }}
           OVERRIDE_TAG: ${{ steps.refs.outputs.override_tag }}
+          RELEASE_VERSION: ${{ steps.refs.outputs.release_version }}
           SERVER_TAG_OVERRIDE: ${{ inputs.server_tag || github.event.client_payload.server_tag }}
           WEB_TAG_OVERRIDE: ${{ inputs.web_tag || github.event.client_payload.web_tag }}
           SERVER_TAG_FROM_ACTION: ${{ steps.sanitize-server.outputs.tag }}
@@ -203,13 +225,18 @@ jobs:
             WEB_IMAGE="bitwardenprod.azurecr.io/web"
           fi
 
-          # Bitwarden Lite image tag: override > version > branch agreement.
-          # `use_latest_core_version` selects which upstream server code to consume; it does not
-          # name the output image. A non-blank override_tag is always honored.
+          # Bitwarden Lite image tag: override > release version > branch agreement.
+          # Lite is released only as part of a self-host release, so a version tag comes only from
+          # release_version (the self-host version, sent by Release Self-Host). Consuming released
+          # server code (use_latest_core_version) without it would name the image after the core
+          # version, so that needs release_version or override_tag.
           if [[ -n "$OVERRIDE_TAG" ]]; then
             IMAGE_TAG="$OVERRIDE_TAG"
-          elif [[ "$SERVER_REF" =~ ^refs/tags/v(.+)$ ]]; then
-            IMAGE_TAG="${BASH_REMATCH[1]}"
+          elif [[ -n "$RELEASE_VERSION" ]]; then
+            IMAGE_TAG="$RELEASE_VERSION"
+          elif [[ "$SERVER_REF" =~ ^refs/tags/v ]]; then
+            echo "ERROR: release_version or override_tag must be specified when building from a released server version ($SERVER_REF)"
+            exit 1
           elif [[ "$SERVER_BRANCH" == "$WEB_BRANCH" ]]; then
             case "$SERVER_BRANCH" in
               main) IMAGE_TAG=dev ;;
@@ -238,13 +265,12 @@ jobs:
             SERVER_REGISTRY="ghcr.io/bitwarden"
           fi
 
-          # Always push Bitwarden Lite to ACR; also push to GHCR for reserved tags and version tags.
-          # A custom override_tag stays ACR-only even when consuming released upstream code: it
-          # names a one-off build, not a published artifact. Checked first, because SERVER_REF is
-          # a version tag whenever use_latest_core_version=true.
+          # Always push Bitwarden Lite to ACR; also push to GHCR for reserved tags and release
+          # versions. A custom override_tag stays ACR-only even when consuming released upstream
+          # code: it names a one-off build, not a published artifact.
           if [[ -n "$OVERRIDE_TAG" ]]; then
             PUSH_TO_GHCR=false
-          elif [[ "$IMAGE_TAG" == "rc" || "$IMAGE_TAG" == "hotfix-rc" || "$IMAGE_TAG" == "dev" ]] || [[ "$SERVER_REF" =~ ^refs/tags/v ]]; then
+          elif [[ -n "$RELEASE_VERSION" || "$IMAGE_TAG" == "rc" || "$IMAGE_TAG" == "hotfix-rc" || "$IMAGE_TAG" == "dev" ]]; then
             PUSH_TO_GHCR=true
           else
             PUSH_TO_GHCR=false
