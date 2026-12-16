@@ -149,6 +149,7 @@ function dockerComposeVolumes() {
     createDir "logs/portal"
     createDir "mssql/backups"
     createDir "mssql/data"
+    createDir "rabbitmq/data"
 }
 
 function createDir() {
