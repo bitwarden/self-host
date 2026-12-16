@@ -127,6 +127,7 @@ function Docker-Compose-Volumes {
     Create-Dir "logs/portal"
     Create-Dir "mssql/backups"
     Create-Dir "mssql/data"
+    Create-Dir "rabbitmq/data"
 }
 
 function Create-Dir($str) {
